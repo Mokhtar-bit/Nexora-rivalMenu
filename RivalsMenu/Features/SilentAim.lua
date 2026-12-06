@@ -3,6 +3,7 @@
 	Silent Aim — Hooks aim path, redirects to nearest visible bone
 	Two modes: Remote (fire Attack remote with target) / MouseHook (hook Mouse.Hit/Target)
 	Adapted from LuhAim/RSA (Remote mode) + Exunys (target selection)
+	Safe version: checks for API availability
 ]=]
 
 local SilentAim = {}
@@ -13,7 +14,15 @@ type SilentAimState = {
 	hookConn: RBXScriptConnection?,
 	originalMouseIndex: any?,
 	originalNamecall: any?,
+	hasDrawing: boolean,
+	hasHookMetamethod: boolean,
+	hasGetRawMetatable: boolean,
 }
+
+-- API availability checks
+local HAS_DRAWING = type(Drawing) == "table" and type(Drawing.new) == "function"
+local HAS_HOOK_METAMETHOD = type(hookmetamethod) == "function"
+local HAS_GET_RAW_METATABLE = type(getrawmetatable) == "function"
 
 function SilentAim.Init(state: any): ()
 	local flags = state.Flags
@@ -31,34 +40,46 @@ function SilentAim.Init(state: any): ()
 	local localPlayer = services.LocalPlayer
 	local replicatedStorage = services.ReplicatedStorage
 
-	-- Separate FOV circle for silent aim
-	local fovCircle = Drawing.new("Circle")
-	fovCircle.Visible = false
-	fovCircle.Radius = flags.silentAimFOV
-	fovCircle.NumSides = 60
-	fovCircle.Thickness = 1
-	fovCircle.Transparency = 1
-	fovCircle.Filled = false
-	fovCircle.Color = Color3.fromRGB(255, 100, 100)
-	fovCircle.Position = Vector2.zero
-
-	local fovOutline = Drawing.new("Circle")
-	fovOutline.Visible = false
-	fovOutline.Radius = flags.silentAimFOV
-	fovOutline.NumSides = 60
-	fovOutline.Thickness = 2
-	fovOutline.Transparency = 1
-	fovOutline.Filled = false
-	fovOutline.Color = Color3.fromRGB(0, 0, 0)
-	fovOutline.Position = Vector2.zero
-
-	drawUtil.Acquire(state, "Circle", "SilentAimFOV")
-	drawUtil.Acquire(state, "Circle", "SilentAimFOVOutline")
-
 	state.Runtime.silentAim = {
-		fovCircle = fovCircle,
-		fovOutline = fovOutline,
+		fovCircle = nil,
+		fovOutline = nil,
+		hasDrawing = HAS_DRAWING,
+		hasHookMetamethod = HAS_HOOK_METAMETHOD,
+		hasGetRawMetatable = HAS_GET_RAW_METATABLE,
 	} :: SilentAimState
+
+	local rt = state.Runtime.silentAim
+
+	-- Create FOV circles only if Drawing API available
+	if HAS_DRAWING then
+		local fovCircle = Drawing.new("Circle")
+		fovCircle.Visible = false
+		fovCircle.Radius = flags.silentAimFOV
+		fovCircle.NumSides = 60
+		fovCircle.Thickness = 1
+		fovCircle.Transparency = 1
+		fovCircle.Filled = false
+		fovCircle.Color = Color3.fromRGB(255, 100, 100)
+		fovCircle.Position = Vector2.zero
+
+		local fovOutline = Drawing.new("Circle")
+		fovOutline.Visible = false
+		fovOutline.Radius = flags.silentAimFOV
+		fovOutline.NumSides = 60
+		fovOutline.Thickness = 2
+		fovOutline.Transparency = 1
+		fovOutline.Filled = false
+		fovOutline.Color = Color3.fromRGB(0, 0, 0)
+		fovOutline.Position = Vector2.zero
+
+		rt.fovCircle = fovCircle
+		rt.fovOutline = fovOutline
+
+		drawUtil.Acquire(state, "Circle", "SilentAimFOV")
+		drawUtil.Acquire(state, "Circle", "SilentAimFOVOutline")
+	else
+		log.Warn("SilentAim", "Drawing API not available - FOV circles disabled")
+	end
 
 	local function getLockPart(character: Model): BasePart?
 		return character:FindFirstChild(flags.silentAimLockPart)
@@ -88,7 +109,6 @@ function SilentAim.Init(state: any): ()
 		return result == nil
 	end
 
-	-- Target selection: closest to crosshair within FOV
 	local function getTarget(): (Player?, BasePart?)?
 		local mousePos = uis:GetMouseLocation()
 		local requiredDist = flags.silentAimFOV
@@ -109,7 +129,6 @@ function SilentAim.Init(state: any): ()
 			local dist = (mousePos - screenVec).Magnitude
 
 			if dist < requiredDist then
-				-- Wall check
 				if flags.silentAimWallCheck then
 					local ignoreList = { localPlayer.Character, character }
 					if not wallCheck(camera.CFrame.Position, partPos, ignoreList) then continue end
@@ -124,7 +143,6 @@ function SilentAim.Init(state: any): ()
 		return nil
 	end
 
-	-- Hit chance roll
 	local function rollHitChance(): boolean
 		return math.random(1, 100) <= flags.silentAimHitChance
 	end
@@ -141,7 +159,6 @@ function SilentAim.Init(state: any): ()
 		if not targetData then return end
 		local targetPlayer, targetPart = targetData[1], targetData[2]
 
-		-- Fire Attack remote (from LuhAim/RSA)
 		local attackRemote = replicatedStorage:FindFirstChild("Remotes") and replicatedStorage.Remotes:FindFirstChild("Attack")
 		if attackRemote and attackRemote:IsA("RemoteEvent") then
 			pcall(function()
@@ -154,12 +171,17 @@ function SilentAim.Init(state: any): ()
 
 	-- Mode: MouseHook — hook Mouse.__index for Hit/Target
 	local function setupMouseHook()
+		if not (HAS_HOOK_METAMETHOD and HAS_GET_RAW_METATABLE) then
+			log.Warn("SilentAim", "hookmetamethod/getrawmetatable not available - MouseHook disabled")
+			return
+		end
+
 		local mouse = localPlayer:GetMouse()
 		local mt = getrawmetatable(mouse)
 		if not mt then return end
 
 		local oldIndex = mt.__index
-		state.Runtime.silentAim.originalMouseIndex = oldIndex
+		rt.originalMouseIndex = oldIndex
 
 		local function hookedIndex(self, key)
 			if not flags.silentAimEnabled then return oldIndex(self, key) end
@@ -186,11 +208,10 @@ function SilentAim.Init(state: any): ()
 	end
 
 	local function removeMouseHook()
-		local mouse = localPlayer:GetMouse()
-		local mt = getrawmetatable(mouse)
-		if mt and state.Runtime.silentAim.originalMouseIndex then
-			hookmetamethod(mouse, "__index", state.Runtime.silentAim.originalMouseIndex)
-			state.Runtime.silentAim.originalMouseIndex = nil
+		if rt.originalMouseIndex and HAS_HOOK_METAMETHOD and HAS_GET_RAW_METATABLE then
+			local mouse = localPlayer:GetMouse()
+			pcall(function() hookmetamethod(mouse, "__index", rt.originalMouseIndex) end)
+			rt.originalMouseIndex = nil
 			log.Info("SilentAim", "Mouse.__index restored")
 		end
 	end
@@ -209,21 +230,22 @@ function SilentAim.Init(state: any): ()
 	-- FOV visual update
 	local renderConn = services.RunService.RenderStepped:Connect(function()
 		if not flags.silentAimEnabled then
-			fovCircle.Visible = false
-			fovOutline.Visible = false
+			if rt.fovCircle then rt.fovCircle.Visible = false end
+			if rt.fovOutline then rt.fovOutline.Visible = false end
 			return
 		end
+		if not rt.fovCircle then return end
 		local mousePos = uis:GetMouseLocation()
-		fovCircle.Position = mousePos
-		fovOutline.Position = mousePos
-		fovCircle.Radius = flags.silentAimFOV
-		fovOutline.Radius = flags.silentAimFOV
-		fovCircle.Visible = true
-		fovOutline.Visible = true
+		rt.fovCircle.Position = mousePos
+		rt.fovOutline.Position = mousePos
+		rt.fovCircle.Radius = flags.silentAimFOV
+		rt.fovOutline.Radius = flags.silentAimFOV
+		rt.fovCircle.Visible = true
+		rt.fovOutline.Visible = true
 	end)
 	connections.Add(state, renderConn, "RenderStepped", "SilentAim")
 
-	log.Info("SilentAim", "Initialized (mode: %s)", flags.silentAimMode)
+	log.Info("SilentAim", "Initialized (mode: %s, Drawing: %s, Hook: %s)", flags.silentAimMode, tostring(HAS_DRAWING), tostring(HAS_HOOK_METAMETHOD))
 end
 
 function SilentAim.Unload(state: any): ()
@@ -231,8 +253,7 @@ function SilentAim.Unload(state: any): ()
 	if rt then
 		if rt.fovCircle then rt.fovCircle:Remove() end
 		if rt.fovOutline then rt.fovOutline:Remove() end
-		-- Restore mouse hook
-		if rt.originalMouseIndex then
+		if rt.originalMouseIndex and HAS_HOOK_METAMETHOD and HAS_GET_RAW_METATABLE then
 			local mouse = state.Services.LocalPlayer:GetMouse()
 			pcall(function() hookmetamethod(mouse, "__index", rt.originalMouseIndex) end)
 		end
