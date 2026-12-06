@@ -222,8 +222,6 @@ function State.Init(config: any?): (FeatureFlags, RuntimeState)
 		end
 	end
 
-	state.Flags = flags
-	state.Runtime = runtime
 	return flags, runtime
 end
 
