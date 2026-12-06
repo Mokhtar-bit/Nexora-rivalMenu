@@ -31,8 +31,7 @@ end
 -- ============================================================
 -- CONFIGURATION: Set your GitHub raw base URL here
 -- ============================================================
-local BASE_URL =
-	"https://raw.githubusercontent.com/Mokhtar-bit/Nexora-rivalMenu/refs/heads/main/RivalsMenu/main.lua?token=GHSAT0AAAAAAERJMRHXKTUJW3GHYTM3DZEI2YV27JA"
+local BASE_URL = https://raw.githubusercontent.com/Mokhtar-bit/Nexora-rivalMenu/refs/heads/main/RivalsMenu/main.lua
 -- Example: "https://raw.githubusercontent.com/MyUser/RivalsMenu/main/RivalsMenu"
 -- ============================================================
 
