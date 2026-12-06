@@ -53,10 +53,10 @@ local modulesToLoad = {
 	"Core/Bootstrap", "Core/State", "Core/Services", "Core/Connections", "Core/Config", "Core/Keybind", "Core/Theme",
 	"Util/Log", "Util/Math", "Util/Draw", "Util/Table", "Util/Cleanup",
 	"Data/GameData", "Data/Defaults",
-	"Features/Aimbot", "Features/SilentAim", "Features/Triggerbot", "Features/ESP", "Features/Chams", "Features/Hitbox", "Features/Movement", "Features/Misc", "Features/Weapon",
+	"Features/Aimbot", --"Features/SilentAim",  -- REMOVE THIS LINE
+	"Features/Triggerbot", "Features/ESP", "Features/Chams", "Features/Hitbox", "Features/Movement", "Features/Misc", "Features/Weapon",
 	"UI/Window", "UI/Pages", "UI/Tabs",
 }
-
 local loaded = {}
 for _, path in ipairs(modulesToLoad) do
 	local success, result = pcall(loadModule, path)
@@ -84,7 +84,6 @@ local GameData = loaded["Data/GameData"]
 local Defaults = loaded["Data/Defaults"]
 
 local Aimbot = loaded["Features/Aimbot"]
-local SilentAim = loaded["Features/SilentAim"]
 local Triggerbot = loaded["Features/Triggerbot"]
 local ESP = loaded["Features/ESP"]
 local Chams = loaded["Features/Chams"]
@@ -101,7 +100,6 @@ print("[RV] All modules loaded successfully")
 
 local featureModules = {
 	{ name = "Aimbot", module = Aimbot },
-	{ name = "SilentAim", module = SilentAim },
 	{ name = "Triggerbot", module = Triggerbot },
 	{ name = "ESP", module = ESP },
 	{ name = "Chams", module = Chams },
