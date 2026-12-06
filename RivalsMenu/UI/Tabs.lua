@@ -59,18 +59,18 @@ function Tabs.Init(state: any): ()
 	end
 
 	local function bindColorpicker(tab, flagName, title, desc, callback)
-		local picker = tab:Colorpicker({
-			Title = title,
-			Desc = desc,
-			Default = flags[flagName],
-			Callback = function(color)
-				flags[flagName] = color
-				if callback then callback(color) end
-				config.Save(state)
-			end,
-		})
-		return picker
-	end
+	local picker = tab:Colorpicker({
+		Title = title,
+		Desc = desc,
+		Default = { Color = flags[flagName], Transparency = 0 },
+		Callback = function(color)
+			flags[flagName] = color.Color or color
+			if callback then callback(flags[flagName]) end
+			config.Save(state)
+		end,
+	})
+	return picker
+end
 
 	local function bindKeybind(tab, flagName, title, desc, defaultKey, callback)
 		local kb = tab:Keybind({
