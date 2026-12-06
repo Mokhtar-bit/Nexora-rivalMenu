@@ -31,7 +31,7 @@ local BASE_URL = "https://raw.githubusercontent.com/Mokhtar-bit/Nexora-rivalMenu
 local HttpService = game:GetService("HttpService")
 
 local function loadModule(path: string)
-	local url = BASE_URL .. "/" .. path .. ".lua"
+	local url = BASE_URL .. "/" .. path .. ".lua?t=" .. tick()
 	local success, content = pcall(function()
 		return game:HttpGet(url, true)
 	end)
