@@ -1,6 +1,6 @@
 --!strict
 --[=[
-	RivalsMenu — Main Entry Point (Executor-Compatible Loader)
+	RivalsMenu — Main Entry Point (Executor-Compatible Loader) - DEBUG VERSION
 	Version: 1.0.0
 	Loads all modules via HttpGet, initializes state, exposes Unload()
 	Toggle Key: Insert
@@ -32,28 +32,34 @@ end
 -- CONFIGURATION: Set your GitHub raw base URL here
 -- ============================================================
 local BASE_URL = "https://raw.githubusercontent.com/Mokhtar-bit/Nexora-rivalMenu/main/RivalsMenu"
--- Example: "https://raw.githubusercontent.com/MyUser/RivalsMenu/main/RivalsMenu"
 -- ============================================================
 
 local HttpService = game:GetService("HttpService")
 
--- Module loader via HttpGet
+-- Module loader via HttpGet WITH DEBUG
 local function loadModule(path: string)
 	local url = BASE_URL .. "/" .. path .. ".lua"
+	print("[RV] Fetching: " .. url)
 	local success, content = pcall(function()
 		return game:HttpGet(url, true)
 	end)
 	if not success then
 		error(string.format("[RV] Bootstrap: Failed to fetch %s: %s", url, content))
 	end
+	print("[RV] Fetched " .. path .. " (" .. #content .. " chars)")
+	print("[RV] First 200 chars: " .. string.sub(content, 1, 200))
+	
 	local loadSuccess, module = pcall(loadstring(content))
 	if not loadSuccess then
-		error(string.format("[RV] Bootstrap: Failed to load %s: %s", path, module))
+		error(string.format("[RV] Bootstrap: loadstring failed for %s: %s", path, module))
 	end
+	print("[RV] loadstring returned: " .. type(module))
+	
 	local callSuccess, result = pcall(module)
 	if not callSuccess then
 		error(string.format("[RV] Bootstrap: Module %s error: %s", path, result))
 	end
+	print("[RV] Module " .. path .. " returned: " .. type(result))
 	return result
 end
 
