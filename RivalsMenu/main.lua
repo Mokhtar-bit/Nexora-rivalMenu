@@ -51,41 +51,59 @@ local function loadModule(path: string)
 		error(string.format("[RV] Bootstrap: loadstring failed for %s: %s", path, module))
 	end
 	
-	-- Module code executes and returns the table directly (not a function)
 	return module
 end
 
 -- Load all modules in dependency order
 print("[RV] Loading modules from: " .. BASE_URL)
 
-local Bootstrap = loadModule("Core/Bootstrap")
-local State = loadModule("Core/State")
-local Services = loadModule("Core/Services")
-local Connections = loadModule("Core/Connections")
-local Config = loadModule("Core/Config")
-local Keybind = loadModule("Core/Keybind")
-local Theme = loadModule("Core/Theme")
-local Log = loadModule("Util/Log")
-local Math = loadModule("Util/Math")
-local Draw = loadModule("Util/Draw")
-local Table = loadModule("Util/Table")
-local Cleanup = loadModule("Util/Cleanup")
-local GameData = loadModule("Data/GameData")
-local Defaults = loadModule("Data/Defaults")
+local modulesToLoad = {
+	"Core/Bootstrap", "Core/State", "Core/Services", "Core/Connections", "Core/Config", "Core/Keybind", "Core/Theme",
+	"Util/Log", "Util/Math", "Util/Draw", "Util/Table", "Util/Cleanup",
+	"Data/GameData", "Data/Defaults",
+	"Features/Aimbot", "Features/SilentAim", "Features/Triggerbot", "Features/ESP", "Features/Chams", "Features/Hitbox", "Features/Movement", "Features/Misc", "Features/Weapon",
+	"UI/Window", "UI/Pages", "UI/Tabs",
+}
 
-local Aimbot = loadModule("Features/Aimbot")
-local SilentAim = loadModule("Features/SilentAim")
-local Triggerbot = loadModule("Features/Triggerbot")
-local ESP = loadModule("Features/ESP")
-local Chams = loadModule("Features/Chams")
-local Hitbox = loadModule("Features/Hitbox")
-local Movement = loadModule("Features/Movement")
-local Misc = loadModule("Features/Misc")
-local Weapon = loadModule("Features/Weapon")
+local loaded = {}
+for _, path in ipairs(modulesToLoad) do
+	local success, result = pcall(loadModule, path)
+	if not success then
+		print("[RV] FATAL ERROR loading " .. path .. ": " .. tostring(result))
+		error(result)
+	end
+	loaded[path] = result
+	print("[RV] Loaded: " .. path)
+end
 
-local UIWindow = loadModule("UI/Window")
-local UIPages = loadModule("UI/Pages")
-local UITabs = loadModule("UI/Tabs")
+local Bootstrap = loaded["Core/Bootstrap"]
+local State = loaded["Core/State"]
+local Services = loaded["Core/Services"]
+local Connections = loaded["Core/Connections"]
+local Config = loaded["Core/Config"]
+local Keybind = loaded["Core/Keybind"]
+local Theme = loaded["Core/Theme"]
+local Log = loaded["Util/Log"]
+local Math = loaded["Util/Math"]
+local Draw = loaded["Util/Draw"]
+local Table = loaded["Util/Table"]
+local Cleanup = loaded["Util/Cleanup"]
+local GameData = loaded["Data/GameData"]
+local Defaults = loaded["Data/Defaults"]
+
+local Aimbot = loaded["Features/Aimbot"]
+local SilentAim = loaded["Features/SilentAim"]
+local Triggerbot = loaded["Features/Triggerbot"]
+local ESP = loaded["Features/ESP"]
+local Chams = loaded["Features/Chams"]
+local Hitbox = loaded["Features/Hitbox"]
+local Movement = loaded["Features/Movement"]
+local Misc = loaded["Features/Misc"]
+local Weapon = loaded["Features/Weapon"]
+
+local UIWindow = loaded["UI/Window"]
+local UIPages = loaded["UI/Pages"]
+local UITabs = loaded["UI/Tabs"]
 
 print("[RV] All modules loaded successfully")
 
