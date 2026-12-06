@@ -8,13 +8,11 @@
 
 local VERSION = "1.0.0"
 
--- Version guard
 if getgenv().RivalsMenu and getgenv().RivalsMenu._loaded then
 	warn("[RV] Bootstrap: RivalsMenu already loaded. Call Unload() first.")
 	return
 end
 
--- Executor check
 local executor = identifyexecutor and identifyexecutor() or "Unknown"
 local SUPPORTED_EXECUTORS = { "Solara", "Delta", "Wave", "ScriptWare", "Electron", "Fluxus", "Codex" }
 local isSupported = false
@@ -28,15 +26,10 @@ if not isSupported then
 	warn(string.format("[RV] Bootstrap: Executor '%s' may not be fully supported. Continuing...", executor))
 end
 
--- ============================================================
--- CONFIGURATION: Set your GitHub raw base URL here
--- ============================================================
 local BASE_URL = "https://raw.githubusercontent.com/Mokhtar-bit/Nexora-rivalMenu/main/RivalsMenu"
--- ============================================================
 
 local HttpService = game:GetService("HttpService")
 
--- Module loader via HttpGet (executor executes code, returns module table directly)
 local function loadModule(path: string)
 	local url = BASE_URL .. "/" .. path .. ".lua"
 	local success, content = pcall(function()
@@ -54,7 +47,6 @@ local function loadModule(path: string)
 	return module
 end
 
--- Load all modules in dependency order
 print("[RV] Loading modules from: " .. BASE_URL)
 
 local modulesToLoad = {
@@ -119,10 +111,8 @@ local featureModules = {
 	{ name = "Weapon", module = Weapon },
 }
 
--- Initialize State first
 local flags, runtime = State.Init(Defaults.GetAll())
 
--- Master state table
 local masterState = {
 	Flags = flags,
 	Runtime = runtime,
@@ -154,7 +144,6 @@ local masterState = {
 	Tabs = UITabs,
 }
 
--- Initialize core services
 Services.Init(masterState)
 Connections.Init(masterState)
 Log.Init(masterState)
@@ -164,11 +153,9 @@ Keybind.Init(masterState)
 Theme.Init(masterState)
 Bootstrap.Init(masterState)
 
--- Load config
 Config.LoadProfileList(masterState)
 Config.Load(masterState)
 
--- Initialize features
 for _, feat in ipairs(featureModules) do
 	if feat.module and feat.module.Init then
 		local success, err = xpcall(feat.module.Init, debug.traceback, masterState)
@@ -180,12 +167,10 @@ for _, feat in ipairs(featureModules) do
 	end
 end
 
--- Initialize UI
 UIWindow.Init(masterState)
 UIPages.Init(masterState)
 UITabs.Init(masterState)
 
--- Expose public API
 getgenv().RivalsMenu = {
 	Version = VERSION,
 	State = masterState,
