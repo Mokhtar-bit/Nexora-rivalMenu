@@ -53,10 +53,11 @@ local modulesToLoad = {
 	"Core/Bootstrap", "Core/State", "Core/Services", "Core/Connections", "Core/Config", "Core/Keybind", "Core/Theme",
 	"Util/Log", "Util/Math", "Util/Draw", "Util/Table", "Util/Cleanup",
 	"Data/GameData", "Data/Defaults",
-	"Features/Aimbot", --"Features/SilentAim",  -- REMOVE THIS LINE
+	"Features/Aimbot", --"Features/SilentAim",  -- DISABLED FOR NOW
 	"Features/Triggerbot", "Features/ESP", "Features/Chams", "Features/Hitbox", "Features/Movement", "Features/Misc", "Features/Weapon",
 	"UI/Window", "UI/Pages", "UI/Tabs",
 }
+
 local loaded = {}
 for _, path in ipairs(modulesToLoad) do
 	local success, result = pcall(loadModule, path)
@@ -109,7 +110,9 @@ local featureModules = {
 	{ name = "Weapon", module = Weapon },
 }
 
+print("[RV] Initializing State...")
 local flags, runtime = State.Init(Defaults.GetAll())
+print("[RV] State.Init done. Flags type:", type(flags), "Runtime type:", type(runtime))
 
 local masterState = {
 	Flags = flags,
@@ -129,7 +132,6 @@ local masterState = {
 	GameData = GameData,
 	Defaults = Defaults,
 	Aimbot = Aimbot,
-	SilentAim = SilentAim,
 	Triggerbot = Triggerbot,
 	ESP = ESP,
 	Chams = Chams,
@@ -142,18 +144,20 @@ local masterState = {
 	Tabs = UITabs,
 }
 
-Services.Init(masterState)
-Connections.Init(masterState)
-Log.Init(masterState)
-Config.Init(masterState)
-Cleanup.Init(masterState)
-Keybind.Init(masterState)
-Theme.Init(masterState)
-Bootstrap.Init(masterState)
+print("[RV] Initializing core services...")
+Services.Init(masterState); print("[RV] Services.Init done")
+Connections.Init(masterState); print("[RV] Connections.Init done")
+Log.Init(masterState); print("[RV] Log.Init done")
+Config.Init(masterState); print("[RV] Config.Init done")
+Cleanup.Init(masterState); print("[RV] Cleanup.Init done")
+Keybind.Init(masterState); print("[RV] Keybind.Init done")
+Theme.Init(masterState); print("[RV] Theme.Init done")
+Bootstrap.Init(masterState); print("[RV] Bootstrap.Init done")
 
-Config.LoadProfileList(masterState)
-Config.Load(masterState)
+Config.LoadProfileList(masterState); print("[RV] Config.LoadProfileList done")
+Config.Load(masterState); print("[RV] Config.Load done")
 
+print("[RV] Initializing features...")
 for _, feat in ipairs(featureModules) do
 	if feat.module and feat.module.Init then
 		local success, err = xpcall(feat.module.Init, debug.traceback, masterState)
@@ -163,11 +167,16 @@ for _, feat in ipairs(featureModules) do
 			Log.Info("Bootstrap", "Features.%s initialized", feat.name)
 		end
 	end
+	print("[RV] Feature " .. feat.name .. " init done")
 end
 
-UIWindow.Init(masterState)
-UIPages.Init(masterState)
-UITabs.Init(masterState)
+print("[RV] Initializing UI...")
+print("[RV] UIWindow type:", type(UIWindow), "Has Init:", UIWindow and UIWindow.Init ~= nil)
+UIWindow.Init(masterState); print("[RV] UIWindow.Init done")
+print("[RV] UIPages type:", type(UIPages), "Has Init:", UIPages and UIPages.Init ~= nil)
+UIPages.Init(masterState); print("[RV] UIPages.Init done")
+print("[RV] UITabs type:", type(UITabs), "Has Init:", UITabs and UITabs.Init ~= nil)
+UITabs.Init(masterState); print("[RV] UITabs.Init done")
 
 getgenv().RivalsMenu = {
 	Version = VERSION,
